@@ -1,0 +1,127 @@
+# Raspberry Pi Pico (RP2040) CircuitPython
+
+## Version 10.3.2 & `xosc64` Variant
+
+- **`adafruit-circuitpython-raspberry_pi_pico-en_GB-10.3.2.uf2`** — Stock official CircuitPython 10.3.2 UF2 (`XOSC_STARTUP = 47 × 6 = 282`, ~`6.0 ms` crystal startup delay).
+- **`adafruit-circuitpython-raspberry_pi_pico-en_GB-10.3.2-xosc64.uf2`** *(default for Tree PCB)* — Patched copy of the stock UF2 that increases the RP2040 `xosc_init()` startup delay multiplier from `×6` to `×64` (`XOSC_STARTUP = 47 × 64 = 3008`, ~`64.2 ms`, matching Pico SDK's `PICO_XOSC_STARTUP_DELAY_MULTIPLIER=64`).
+  - **Why:** On custom RP2040 PCBs, the external 12 MHz crystal oscillator (`Y1`) and power rail can take slightly longer to stabilize on cold plug-in. With the short `6 ms` stock timeout, some boards can fail to boot or hang during clock init; waiting `~64 ms` ensures reliable cold starts across all boards.
+- **`universal_flash_nuke.uf2`** — Optional utility UF2 to erase the RP2040 flash back to a clean state.
+
+## Installed modules:
+
+### Useful for this project
+
+- `_asyncio` — Cooperative multitasking primitives (backing `asyncio`) for running non-blocking LED animations alongside button polling.
+- `_pixelmap` — Maps logical pixel groups (e.g., tree rows or regions) onto a physical NeoPixel buffer for `D1..D10`.
+- `adafruit_pixelbuf` — Fast C-backed RGB pixel buffer supporting brightness, slicing, and auto-write for the 10 WS2812B LEDs.
+- `alarm` — Light/deep sleep and pin/time wake alarms to save power when idle and wake on `SW1..SW10` button presses.
+- `array` — Memory-efficient typed numeric arrays for compact LED state vectors, toggle matrices, or animation lookup tables.
+- `atexit` — Registers cleanup handlers to run on exit or reload (e.g., turning off all LEDs cleanly).
+- `board` — Board pin definitions mapping `GP0..GP9` (buttons `SW1..SW10`), `GP16` (WS2812B data), and `GP10..GP12` (expansion pads).
+- `builtins` — Core Python built-in functions, types, and exceptions.
+- `collections` — Extra containers (`deque`, `namedtuple`, `OrderedDict`) useful for event queues, animation states, or move/undo history.
+- `digitalio` — Digital GPIO input/output with internal pull-ups for reading active-low buttons (`SW1..SW10`) or driving pins.
+- `errno` — Standard OS/I/O error codes for handling filesystem or runtime exceptions cleanly.
+- `io` — File and in-memory byte/text stream classes (`BytesIO`, `StringIO`) for reading/writing settings or saved state.
+- `json` — JSON parsing and serialization for storing configuration, high scores, or puzzle presets on flash.
+- `keypad` — Interrupt-driven, debounced background key scanning framework (ideal for `SW1..SW10`).
+- `keypad.Keys` — Scans independent GPIO buttons with built-in debouncing and press/release event queues (exact fit for `SW1..SW10` on `GPIO0..GPIO9`).
+- `math` — Standard math functions (`sin`, `cos`, etc.) for smooth LED easing, breathing, and color animations.
+- `microcontroller` — Low-level RP2040 control: reset, UF2 bootloader reboot, CPU temperature/frequency, and `nvm` access.
+- `neopixel_write` — Low-level timing-critical WS2812B bit-stream driver used to push color data to `D1..D10` on `GPIO16`.
+- `nvm` — Raw non-volatile flash byte array (`microcontroller.nvm`) for saving game mode, brightness, or stats without making USB flash writable.
+- `os` — Filesystem and environment utilities for accessing files on the 4 MB flash.
+- `os.getenv` — Reads configuration keys from `settings.toml` (e.g., default brightness, game mode, or debug flags).
+- `rainbowio` — Built-in `colorwheel()` helper for smooth rainbow and festive color palettes on the WS2812B LEDs.
+- `random` — Pseudo-random number generation for scrambling puzzles, picking levels, and sparkle LED effects.
+- `select` — Polls streams for non-blocking I/O (handy for checking USB serial debug/control commands without blocking animations).
+- `storage` — Controls mounting/visibility of the `CIRCUITPY` USB drive (e.g., hiding the drive in `boot.py` on gifted cards, or enabling flash writes).
+- `struct` — Packs and unpacks compact binary structs for storing puzzle state or settings in `nvm`.
+- `supervisor` — CircuitPython runtime control: `ticks_ms()`, soft reload, auto-reload toggling, and USB/serial connection status.
+- `supervisor.get_setting` — Core CircuitPython `settings.toml` lookup feature (used alongside/via `os.getenv`).
+- `sys` — Interpreter utilities (`stdin`/`stdout`, version info, exit, `print_exception`) for debugging over USB serial.
+- `time` — Monotonic clocks (`monotonic`, `monotonic_ns`) and delays (`sleep`) for frame timing, idle timeouts, and solve-time tracking.
+- `traceback` — Formats and prints exception stack traces to aid firmware debugging.
+- `usb_cdc` — USB serial (REPL console and optional data serial port) over USB-C for debugging, telemetry, or disabling serial in `boot.py`.
+- `usb_hid` — USB keyboard/mouse/gamepad emulation (useful to disable in `boot.py` for clean power-only plug-in, or for an optional 10-key macropad easter egg).
+- `watchdog` — Hardware watchdog timer that automatically resets the RP2040 if the firmware ever locks up.
+
+### Not useful for this project
+
+- `_bleio` — Bluetooth Low Energy (BLE) radio interface (no BLE hardware on RP2040 PCB).
+- `_bleio (HCI co-processor)` — BLE support via an external HCI co-processor over UART/SPI (not present on PCB).
+- `_eve` — Low-level driver for Bridgetek EVE (Embedded Video Engine) graphics controllers.
+- `adafruit_bus_device` — Wrapper classes (`I2CDevice`, `SPIDevice`) for managing shared I2C/SPI buses (no I2C/SPI peripherals on board).
+- `aesio` — AES symmetric encryption and decryption.
+- `analogbufio` — Buffered DMA analog-to-digital (ADC) sampling (RP2040 ADC pins `GPIO26..29` are not broken out).
+- `analogio` — Analog voltage input/output via ADC/DAC (no analog pins or sensors on board).
+- `audiobusio` — I2S and PDM digital audio input/output (no audio hardware on board).
+- `audiocore` — Core audio sample types (`RawSample`, `WaveFile`) for audio playback.
+- `audiodelays` — Audio echo and delay effects.
+- `audiofilewriter` — Writes audio streams out to WAV files.
+- `audiofilters` — Digital audio DSP filters (e.g., biquad low-pass/high-pass).
+- `audiofreeverb` — Freeverb reverb audio effect.
+- `audioi2sin` — I2S microphone/digital audio input.
+- `audiomixer` — Mixes multiple simultaneous audio streams.
+- `audiomp3` — Decodes MP3 audio files for playback.
+- `audiopwmio` — Audio output via PWM (no speaker or buzzer populated on board).
+- `audiospeed` — Changes playback speed/pitch of audio streams.
+- `binascii` — Binary-to-ASCII encoding/decoding (hex, Base64, CRC32).
+- `bitbangio` — Software bit-banged I2C and SPI buses (no bus peripherals on board).
+- `bitmapfilter` — Image filter effects (blur, mix, morph) for `displayio` bitmaps.
+- `bitmaptools` — Fast drawing and manipulation helpers for `displayio` bitmaps.
+- `bitops` — Bit-level transposition helpers for parallel LED strips or display buffers (this PCB uses a single serial WS2812B chain).
+- `builtins.pow3` — Three-argument modular exponentiation `pow(base, exp, mod)` (not needed for mod-2/mod-3 linear LED toggling).
+- `busdisplay` — Drives SPI/I2C/parallel screens via `displayio`.
+- `busio` — Hardware I2C, SPI, and UART bus protocols (no bus devices populated on board).
+- `busio.SPI` — Hardware SPI bus controller (no external SPI peripherals on board).
+- `busio.UART` — Hardware UART serial controller (no UART device on board; USB-C CDC handles serial).
+- `codeop` — Compiles partial Python statements for interactive REPL implementations.
+- `countio` — Hardware GPIO pulse/edge counter (`keypad.Keys` is better suited for debounced tactile buttons).
+- `displayio` — Screen graphics, tilegrid, and sprite rendering framework (no display on board).
+- `epaperdisplay` — Driver for e-ink / e-paper displays.
+- `floppyio` — Low-level flux I/O for vintage floppy disk drives.
+- `fontio` — Bitmap font loading and glyph rendering for `displayio`.
+- `fourwire` — 4-wire SPI display bus interface for `displayio`.
+- `framebufferio` — Framebuffer-backed display driver for `displayio`.
+- `getpass` — Prompts for hidden console password input without echoing.
+- `gifio` — Decodes animated GIF files into bitmaps.
+- `hashlib` — Cryptographic hashing algorithms (SHA-1, SHA-256).
+- `i2cdisplaybus` — I2C display bus interface for `displayio`.
+- `i2ctarget` — Lets the RP2040 act as an I2C target/peripheral device.
+- `imagecapture` — Captures frames from a parallel camera sensor.
+- `jpegio` — Decodes JPEG images into bitmaps.
+- `keypad.KeyMatrix` — Scans row/column multiplexed key matrices (all 10 buttons wire directly to individual GPIOs).
+- `keypad.ShiftRegisterKeys` — Scans buttons wired through external shift registers (buttons connect directly to `GPIO0..GPIO9`).
+- `keypad_demux` — Demultiplexed key matrix scanning module.
+- `keypad_demux.DemuxKeyMatrix` — Scans a key matrix driven through a demultiplexer IC.
+- `locale` — Queries the firmware's configured language/locale string.
+- `lvfontio` — Loads LVGL-format bitmap fonts for `displayio`.
+- `memorymap` — Direct raw access to microcontroller memory-mapped registers.
+- `msgpack` — Binary MessagePack serialization (overkill compared to `json`/`struct` for small puzzle state).
+- `onewireio` — Maxim/Dallas 1-Wire bus protocol (e.g., DS18B20 temperature sensors).
+- `paralleldisplaybus` — 8-bit/16-bit parallel display bus interface for `displayio`.
+- `picodvi` — Generates DVI/HDMI video output via RP2040 PIO.
+- `pulseio` — Captures and transmits timed digital pulse trains (e.g., IR remotes).
+- `pwmio` — Hardware PWM output for single-color LEDs, servos, or tones (LEDs here are WS2812B serial RGB).
+- `qrio` — Decodes QR codes from camera or bitmap images.
+- `re` — Regular expression pattern matching.
+- `rgbmatrix` — Drives HUB75 RGB LED matrix panels.
+- `rotaryio` — Reads quadrature rotary encoders (board has tactile buttons only).
+- `rp2pio` — Direct RP2040 PIO state machine programming (`neopixel_write` already handles WS2812B timing cleanly).
+- `rtc` — Real-time wall-clock date/time interface (no battery-backed RTC on this PCB; time resets on power loss).
+- `sdcardio` — SPI driver for SD and microSD cards.
+- `sharpdisplay` — Driver for Sharp Memory LCD displays.
+- `synthio` — Real-time polyphonic audio synthesizer.
+- `terminalio` — Built-in text terminal and font for `displayio`.
+- `tilepalettemapper` — Remaps color palettes per tile in `displayio` TileGrids.
+- `touchio` — Capacitive touch sensing on GPIO pins (PCB uses mechanical tactile switches).
+- `ulab` — NumPy-like numerical/array library (overkill for 10 LEDs; pure Python handles the 10×10 mod-2/mod-3 hint math cleanly).
+- `usb` — Low-level PyUSB-compatible USB host API for talking to external USB devices.
+- `usb_audio` — Exposes the board as a USB audio device.
+- `usb_host` — Enables USB host mode on the RP2040 (this board runs as a USB device).
+- `usb_midi` — Exposes the board as a USB MIDI instrument/controller.
+- `usb_video` — Exposes the board as a USB UVC webcam/video device.
+- `vectorio` — Vector shapes (circles, polygons, rectangles) for `displayio`.
+- `warnings` — Issues and filters non-fatal runtime warnings (rarely needed in standalone microcontroller firmware).
+- `zlib` — Deflate/gzip data compression and decompression.

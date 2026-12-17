@@ -1,0 +1,54 @@
+tinkering/
+private/
+
+# KiCad local state, backups, history & temp files
+.history/
+*-backups/
+*.kicad_prl
+*.lck
+*.bak
+*.bck
+*.000
+*.tmp
+_autosave-*
+*-save.kicad_pcb
+*-save.pro
+fp-info-cache
+*-cache.lib
+*-rescue.*
+*.net
+*.dsn
+*.ses
+*.wbk
+*.rpt
+*.erc
+*.drc
+
+# Project scratch / loose duplicate exports (keeps PCB/production/ tracked)
+PCB/untitled.kicad_sch
+PCB/production.zip
+PCB/TreePuzzle_V1.csv
+PCB/TreePuzzle_V1-all-pos.csv
+PCB/cost_breakdown.xls
+
+# Optional: uncomment to ignore generated fab outputs or large reference PDFs
+# PCB/production/
+# hardware-design-with-rp2040.pdf
+
+# Firmware / scripts
+build/
+__pycache__/
+*.py[cod]
+.venv/
+
+# OS & Editor files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+._*
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
